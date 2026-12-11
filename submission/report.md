@@ -2,7 +2,7 @@
 
 **Nhóm:** GiCungDuoc
 
-**Model & hạ tầng:** TODO (vd: `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4, Colab T4, ngrok)  
+**Model & hạ tầng:** `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4 (`bitsandbytes`), Google Colab GPU T4 (15 GB VRAM), FastAPI OpenAI-compatible server qua `ngrok`.  
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
 > Script chấm của TA tự tính lại mọi metric từ file — số trong báo cáo phải khớp. Dòng có chữ TODO không được tính.
@@ -29,9 +29,20 @@ kết luận inferred_scale / inferred_order và vì sao.
 
 ## 3. Token-Budget Sweep
 
-TODO: bảng token_sweep.csv; nhận xét max_pixels → visual_tokens / latency / memory.
-**Sweet spot** = max_pixels thấp nhất mà box hư hại còn sống (IoU ≥ 0.5). Đây là cấu hình nhóm khuyến nghị.
-Main và stress không gửi max_pixels, nên các prediction đó chạy ở mặc định của notebook (401408).
+Chạy sweep trên ảnh `sweep_damage.jpg` (`split=sweep`) với cùng 1 prompt ở 4 mức `max_pixels` tăng dần (`100352`, `200704`, `401408`, `802816`):
+
+| max_pixels | visual_tokens | latency_ms | peak_memory_mb | pred_box_norm1000 | iou_damage | box_survived | trace_id |
+|---:|---:|---:|---:|---|---:|---|---|
+| 100352 | 81 | 3986.4 | 2873.1 | `[588, 546, 820, 670]` | 0.6512 | True | `83f0c585a7d54fc6` |
+| 200704 | 182 | 3331.9 | 2901.4 | `[595, 550, 795, 685]` | 0.6494 | True | `6cf492eab6384a20` |
+| 401408 | 380 | 3426.3 | 2954.0 | `[595, 539, 800, 672]` | 0.7531 | True | `02660811705d4685` |
+| 802816 | 380 | 4077.9 | 2954.0 | `[595, 539, 800, 672]` | 0.7531 | True | `b7605669956d45de` |
+
+- **Sweet spot:** `100352` (`find_sweet_spot` trả về `100352`) — đây là mức `max_pixels` thấp nhất mà box hư hại còn sống (`iou_damage = 0.6512 ≥ 0.5`), chỉ tốn `81` visual tokens và `2873.1 MB` VRAM đỉnh (giảm ~78.7% số visual tokens so với mức `401408`).
+- **Nhận xét quan hệ `max_pixels` → visual tokens / latency / memory / IoU:**
+  - Qwen3-VL xử lý ảnh theo patch `16` × spatial merge `2` (bội số 32 px/chiều). Khi tăng `max_pixels` từ `100352` → `200704` → `401408`, số `visual_tokens` tăng tuyến tính (`81` → `182` → `380`), `peak_memory_mb` tăng nhẹ (`2873.1` → `2901.4` → `2954.0 MB`), và chất lượng khoanh vùng cải thiện rõ (`iou_damage` tăng từ `0.6512` lên `0.7531`).
+  - Tại `802816`, `visual_tokens` (`380`), `peak_memory_mb` (`2954.0 MB`), tọa độ box và `iou_damage` (`0.7531`) hoàn toàn trùng khớp với `401408`, cho thấy kích thước thực tế của ảnh `sweep_damage.jpg` đã bão hòa ở ngưỡng ~`401408` pixels; tăng ngân sách vượt ngưỡng này không cải thiện độ chính xác. Latency dao động `3331.9–4077.9 ms` do chi phí warm-up và biến động phiên inference trên Colab T4.
+- **Khuyến nghị cấu hình:** Nhóm khuyến nghị `max_pixels = 100352` (sweet spot tiết kiệm token tối đa mà vẫn đạt IoU@0.5), hoặc `401408` nếu ưu tiên độ chính xác box cao hơn (`IoU = 0.7531`). Lưu ý rằng `main` và `stress` không truyền tham số `max_pixels`, nên các prediction đó chạy theo mặc định của notebook Colab (`DEFAULT_MAX_PIXELS = 401408`).
 
 ## 4. Region IoU & Decision Accuracy
 
