@@ -12,8 +12,13 @@ def iou(box_a, box_b) -> float:
     - Trả 0.0 nếu một trong hai box là None / rỗng / suy biến (diện tích 0).
     - Kết quả nằm trong [0, 1].
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: iou")
+    if not box_a or not box_b:
+        return 0.0
+    a,b,c,d = box_a
+    e,f,g,h = box_b
+    intersection = max(0, min(c,g)-max(a,e)) * max(0,min(d,h)-max(b,f))
+    union = max(0,c-a)*max(0,d-b) + max(0,g-e)*max(0,h-f) - intersection
+    return intersection/union if union else 0.0
 
 
 def box_area_ratio(box) -> float:
