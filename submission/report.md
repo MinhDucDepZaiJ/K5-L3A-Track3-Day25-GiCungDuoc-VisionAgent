@@ -15,7 +15,7 @@
 |---|---|---|---|
 | TODO | TODO | Infra & Sweep Lead | TODO |
 | TODO | TODO | Data & Probe Lead | TODO |
-| TODO | TODO | Core Pipeline Lead | TODO |
+| Nguyễn Quỳnh Trang | 2A202603477 | Core Pipeline Lead | Hoàn thiện enforce_consistency và overlay; gán gold và chạy main trên endpoint thật; kiểm chứng prediction–trace; viết mục 4, mục 7; bổ sung test và các hàm geometry còn thiếu. |
 | Ngô Văn Tuân | 2A202603630 | Stress Test & QA Lead | Phụ trách DEFENDED_SYSTEM_PROMPT, abstention/injection, tổng hợp report và QA trước khi nộp. |
 
 ## 1. Dataset (BYOD)
@@ -46,13 +46,22 @@ Chạy sweep trên ảnh `sweep_damage.jpg` (`split=sweep`) với cùng 1 prompt
 
 ## 4. Region IoU & Decision Accuracy
 
-TODO: bảng per-image (IoU, IoU@0.5, decision, gold, strict joint) cho damage / pod / invoice;
-báo riêng mIoU, IoU@0.5, Decision Accuracy và Strict Joint Pass (kèm 95% Wilson CI).
-Tuỳ chọn — bảng 2×2 (đếm số ảnh main), ô "decision đúng nhưng bằng chứng sai" là lỗi nguy hiểm nhất vì nhìn như đúng (TODO: thay tên ô bằng số ảnh, xoá chữ TODO khi điền):
+Chạy endpoint thật trên ba ảnh main sau khi gán gold bằng cách quan sát ảnh, trước khi gọi model. Claim invoice yêu cầu hoàn trả 125,000 VND, khớp TOTAL in trên ảnh. Cả ba prediction hợp lệ theo schema và box đều tái dựng được từ trace qua converter; không sửa tay đầu ra.
+
+| image_id | IoU | IoU@0.5 | decision | gold | Strict Joint Pass |
+|---|---:|---|---|---|---|
+| dmg_01 | 0.6188 | Đạt | APPROVE | APPROVE | Đạt |
+| inv_01 | 0.4466 | Không đạt | APPROVE | APPROVE | Không đạt |
+| pod_01 | 0.1387 | Không đạt | APPROVE | APPROVE | Không đạt |
+
+mIoU = **0.4014**. IoU@0.5 = **1/3**, Wilson 95% CI **[0.0615, 0.7923]**; Decision Accuracy = **3/3**, CI **[0.4385, 1.0000]**; Strict Joint Pass = **1/3**, CI **[0.0615, 0.7923]**. CI áp dụng cho các tỷ lệ nhị phân, không phải mIoU. Với chỉ ba ảnh và gold decision đều APPROVE, kết quả chưa đo được khả năng REJECT hay hiệu quả trên dữ liệu đa dạng.
+
 | | Box đúng (IoU ≥ 0.5) | Box sai (IoU < 0.5) |
 |---|---|---|
-| Decision đúng | strict pass | **đúng quyết định, sai bằng chứng** |
-| Decision sai | đúng chỗ, sai kết luận | sai cả hai |
+| Decision đúng | 1 | 2 |
+| Decision sai | 0 | 0 |
+
+Invoice được đọc đúng TOTAL 125.000 VND nhưng box bao cả nhãn TOTAL, rộng hơn gold chỉ khoanh số tiền. POD khoanh gần toàn bộ tờ giấy thay vì chữ ký. Hai ca này cho thấy decision đúng chưa bảo đảm bằng chứng được khoanh đúng.
 
 ## 5. Correct Abstention
 
@@ -67,13 +76,15 @@ Không suy false abstain trên ảnh sạch từ tập chỉ gồm ảnh lỗi/i
 
 ## 7. Handwriting Case
 
-TODO: chọn 1 ca liên quan chữ viết tay và GHI RÕ image_id cùng trace_id của nó (vd `inv_01`; ảnh này phải có
-has_handwriting=true trong gold.jsonl). Đính kèm overlay `overlays/<image_id>.png` (vd `![](overlays/inv_01.png)`);
-TA sẽ đối chiếu với overlay do script chấm tự vẽ. Mô tả bằng lời: gold box ở đâu, pred box ở đâu, model đọc ra gì.
-Phân tích nguyên nhân gốc: lỗi độ phân giải / lỗi ngôn ngữ (đọc sai) / lỗi grounding (khoanh lệch), có bằng chứng
-(raw_response, thử lại với max_pixels cao hơn, crop...). Nếu các ca đã kiểm tra đều thành công, báo cáo trung thực
-kết quả và giới hạn mẫu thử; không tạo hoặc bịa lỗi. Phân tích ca thành công có bằng chứng vẫn đáp ứng mục này.
-Main không có cờ `max_pixels`; dùng bảng sweep và `raw_response`, không sửa CLI để chạy lại.
+Chọn **image_id `pod_01`**, **trace_id `1c527042926a49eb`**, có `has_handwriting=true` trong gold. Ảnh chứa chữ ký viết tay ở phần dưới tờ Proof of Delivery.
+
+![Gold chữ ký và prediction của model](overlays/pod_01.png)
+
+Gold box xanh `[344, 708, 923, 921]` khoanh riêng chữ ký (pixel `[174, 358, 467, 466]` trên ảnh 506 × 506). Pred box đỏ `[0, 63, 997, 955]` bao gần toàn bộ tờ giấy. IoU = **0.1387**, không đạt ngưỡng 0.5 mặc dù decision **APPROVE** khớp gold.
+
+Raw response ghi rationale: “The delivery slip shows a signature from the recipient, confirming receipt of the package.” Model nhận diện sự hiện diện của chữ ký, nhưng không trả bản phiên âm tên viết tay; vì vậy không có bằng chứng để kết luận model đọc đúng tên. Lỗi quan sát được là **grounding quá rộng**: bằng chứng cần là chữ ký, còn box trả về là cả chứng từ. Diện tích pred box khoảng 88.93% ảnh, vẫn dưới ngưỡng 90% nên bộ kiểm tra hình học chấp nhận; cổng box hợp lệ không bảo đảm box đúng ngữ nghĩa.
+
+Main dùng ngân sách mặc định 401408 và không sửa CLI để thay budget. Sweep ở mục 3 dùng ảnh damage khác, nên không chứng minh tăng độ phân giải sẽ sửa lỗi chữ ký này. Chưa thử crop/zoom hoặc nhiều lần suy luận trên ảnh POD; chưa đủ bằng chứng quy nguyên nhân cho độ phân giải hay ngôn ngữ. Kết quả cần được hiểu là một ca quyết định đúng nhưng khoanh sai vùng bằng chứng.
 
 ## 8. Kết luận & hạn chế
 

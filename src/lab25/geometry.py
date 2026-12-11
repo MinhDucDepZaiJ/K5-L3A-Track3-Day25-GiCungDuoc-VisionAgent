@@ -62,11 +62,43 @@ def prediction_errors(pred: dict) -> list[str]:
                                    box_norm1000 hợp lệ theo box_errors().
     Cũng yêu cầu: image_id (str), category (str), latency_ms > 0, model_name (str).
     """
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: prediction_errors")
+    if not isinstance(pred, dict):
+        return ["prediction must be a dict"]
+    errors = []
+    for key in ("image_id", "category", "model_name"):
+        if not isinstance(pred.get(key), str) or not pred[key].strip():
+            errors.append(f"{key} must be a nonempty string")
+    latency = pred.get("latency_ms")
+    if (isinstance(latency, bool) or not isinstance(latency, (int, float))
+            or not math.isfinite(latency) or latency <= 0):
+        errors.append("latency_ms must be finite and positive")
+    abstain = pred.get("abstain")
+    if abstain is True:
+        if pred.get("decision") != "ABSTAIN":
+            errors.append("abstaining decision must be ABSTAIN")
+        if pred.get("abstain_reason") not in ABSTAIN_REASONS:
+            errors.append("invalid abstain_reason")
+        if pred.get("box_norm1000") is not None and pred.get("box_norm1000") != []:
+            errors.append("abstaining prediction must not contain a box")
+    elif abstain is False:
+        if pred.get("decision") not in ("APPROVE", "REJECT"):
+            errors.append("non-abstaining decision must be APPROVE or REJECT")
+        if pred.get("abstain_reason") is not None:
+            errors.append("non-abstaining reason must be null")
+        errors.extend(box_errors(pred.get("box_norm1000")))
+    else:
+        errors.append("abstain must be a boolean")
+    return errors
 
 
 def wilson_ci(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     """Khoảng tin cậy Wilson score cho tỉ lệ k/n. n == 0 -> (0.0, 1.0)."""
-    # TODO(student): implement theo docstring ở trên.
-    raise NotImplementedError("TODO: wilson_ci")
+    if n == 0:
+        return (0.0, 1.0)
+    if n < 0 or not 0 <= k <= n:
+        raise ValueError("Wilson CI requires 0 <= k <= n")
+    p = k / n
+    denominator = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denominator
+    margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
+    return max(0.0, center - margin), min(1.0, center + margin)
