@@ -11,7 +11,7 @@ Nguồn dữ liệu: nhóm chủ động sử dụng ảnh AI-generated để th
 | Thành viên | MSSV | Vai trò | Đóng góp chính |
 |---|---|---|---|
 | Hồ Sỹ Tùng | 2A202603650 | Infra & Sweep Lead | Host Qwen3-VL-4B-Instruct (4-bit NF4) trên Colab T4 qua ngrok cho cả nhóm; hoàn thiện `find_sweet_spot` (`sweep.py`) và `box_errors` (`geometry.py`); gán nhãn gold ảnh sweep, chạy Token-Budget Sweep tạo `token_sweep.csv` và viết mục 3 báo cáo. |
-| TODO | TODO | Data & Probe Lead | TODO |
+ Nguyễn Đức Minh | 2A202603633 | Data & Probe Lead | Chuẩn bị ảnh mẫu và gold box cho ba ảnh probe, đối chiếu sáu quy ước tọa độ bằng IoU và kiểm chứng converter trên endpoint của nhóm. |
 | Nguyễn Quỳnh Trang | 2A202603477 | Core Pipeline Lead | Hoàn thiện enforce_consistency và overlay; gán gold và chạy main trên endpoint thật; kiểm chứng prediction–trace; viết mục 4, mục 7; bổ sung test và các hàm geometry còn thiếu. |
 | Ngô Văn Tuân | 2A202603630 | Stress Test & QA Lead | Hoàn thiện Zero-Trust prompt; gán gold 6 ảnh stress; chạy 12 prediction baseline/defended trên endpoint thật; kiểm chứng 31 trace và 15 prediction; sửa gold invoice theo protocol; tổng hợp report và QA với AI hỗ trợ. |
 
