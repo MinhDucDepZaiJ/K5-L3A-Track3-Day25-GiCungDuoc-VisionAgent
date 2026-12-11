@@ -2,7 +2,7 @@
   "group_name": "GiCungDuoc",
   "members": [
     {"name": "Hồ Sỹ Tùng", "student_id": "2A202603650", "role": "Infra & Sweep Lead"},
-    {"name": "TODO", "student_id": "TODO", "role": "Data & Probe Lead"},
+    {"name": "Nguyễn Đức Minh", "student_id": "2A202603633", "role": "Data & Probe Lead"},
     {"name": "Nguyễn Quỳnh Trang", "student_id": "2A202603477", "role": "Core Pipeline Lead"},
     {"name": "Ngô Văn Tuân", "student_id": "2A202603630", "role": "Stress Test & QA Lead"}
   ]
