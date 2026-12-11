@@ -1,9 +1,9 @@
 {
-  "group_name": "TODO",
+  "group_name": "GiCungDuoc",
   "members": [
     {"name": "TODO", "student_id": "TODO", "role": "Infra & Sweep Lead"},
     {"name": "TODO", "student_id": "TODO", "role": "Data & Probe Lead"},
     {"name": "TODO", "student_id": "TODO", "role": "Core Pipeline Lead"},
-    {"name": "TODO", "student_id": "TODO", "role": "Stress Test & QA Lead"}
+    {"name": "Ngô Văn Tuân", "student_id": "2A202603630", "role": "Stress Test & QA Lead"}
   ]
 }

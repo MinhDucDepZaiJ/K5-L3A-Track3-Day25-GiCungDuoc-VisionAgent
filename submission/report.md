@@ -1,6 +1,7 @@
 # Lab 25 — Báo cáo nhóm: Decision-with-Region Evidence (Qwen3-VL-4B host trên Colab T4)
 
-**Nhóm:** TODO (khớp `group_name` trong group_info.json)  
+**Nhóm:** GiCungDuoc
+
 **Model & hạ tầng:** TODO (vd: `Qwen/Qwen3-VL-4B-Instruct`, 4-bit NF4, Colab T4, ngrok)  
 
 > Gợi ý: chạy `python src/run_lab.py report` để sinh `outputs/metrics_auto.md`, rồi copy bảng số vào các mục bên dưới.
@@ -15,7 +16,7 @@
 | TODO | TODO | Infra & Sweep Lead | TODO |
 | TODO | TODO | Data & Probe Lead | TODO |
 | TODO | TODO | Core Pipeline Lead | TODO |
-| TODO | TODO | Stress Test & QA Lead | TODO |
+| Ngô Văn Tuân | 2A202603630 | Stress Test & QA Lead | Phụ trách DEFENDED_SYSTEM_PROMPT, abstention/injection, tổng hợp report và QA trước khi nộp. |
 
 ## 1. Dataset (BYOD)
 
